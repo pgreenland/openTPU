@@ -31,9 +31,10 @@ in `opentpu.llm.MODELS`.
 The language model's tensors are `model.language_model.*` and `lm_head.weight`. Under
 `load_weights`' rename to `model.*`, these are the names Qwen3.5-35B-A3B's checkpoint gives.
 
-There are no `mtp.*` tensors, although the config says `mtp_num_hidden_layers: 1`. So MTP
-speculative decode (docs/mtp.md) is not available for this model. OpenBMB's DSpark draft model
-is a separate checkpoint, left for later.
+There are no `mtp.*` tensors, although the config says `mtp_num_hidden_layers: 1`, so the
+checkpoint has no MTP head of its own. The base Qwen3.5-35B-A3B's MTP head drafts for it via
+`--mtp-from` (chat.py; docs/offload.md 15.6, 0.78 accepted), so MTP speculative decode
+(docs/mtp.md) is available. OpenBMB's DSpark draft model is a separate checkpoint, left for later.
 
 ## 2. The language model against qwen35-35b
 
@@ -901,7 +902,8 @@ Sessions (scripts on this branch):
 
 1. Vocabulary 248,144: the partial head block, tested bit-identical to a zero-padded head.
 2. The projector's GELU: tanh (5.2).
-3. No MTP head in the checkpoint; DSpark later.
+3. No MTP head in the checkpoint; the base Qwen3.5-35B-A3B's head drafts for it via
+   `--mtp-from` (§1); DSpark later.
 4. The card host's storage: the data disk's `minicpmv/`.
 5. `--max-slices`: default 9, in otpu-chat and as otpu-serve's request field and option.
 6. M-RoPE rows written by the host's gather (4.3).

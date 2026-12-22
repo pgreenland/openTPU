@@ -4,7 +4,10 @@ Status, 2026-10-01:
 - Phase 0, the offline acceptance study, is done (section 7.1).
 - Phase 2, the k = 1 MTP loop for Qwen3.5 on the ISA simulator, is done (sections 9 and 9.1):
   greedy tokens equal plain decode's on the real 0.8B and 2B.
-- The loop on the card (phase 3) is next. No RTL change is needed.
+- The loop on the card (phase 3) has run (section 10.2, the card session of 2026-10-01), and
+  phase 4 (sampled decoding) with it (section 11, 2026-10-02): the tokens equal plain decode's at
+  1.3-1.6x the decode tok/s. `otpu-chat --mtp` ships the loop (chat.py). Phase 3 needed no RTL
+  change: the loop is a program on the card.
 
 **Measured** means a full-model simulation of today's production configuration with LiteDRAM's
 controller co-simulated (within 1.1% of the card, docs/board.md). **Projected** means

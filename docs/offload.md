@@ -1,6 +1,7 @@
 # Bigger than DRAM: MoE expert offloading
 
-Status: phase 1, a design study, revised for path (a). Nothing here has run on the card yet.
+Status: a design study, revised for path (a). Sections 1-9 are the design study; section 10
+onward report card runs (the scoreboard cites 13.7 and 14.4 as card calibration points).
 Every number is marked as one of: measured (with where), simulated from real router traces, or
 an *estimate*.
 

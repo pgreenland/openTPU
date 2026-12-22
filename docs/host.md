@@ -118,7 +118,8 @@ DKMS signs with its own key (`/var/lib/dkms/mok.pub`), which you enroll once wit
 7.1.4 (install, DKMS, card). Build only, in containers without a card: Ubuntu 24.04 (headers
 6.8.0-142, gcc 13) and 22.04 (5.15.0-194, gcc 11), both the plain build and the DKMS install.
 
-**PCI identity.** Bitstreams built before the PCI identity change in `bd.tcl` report class
+**PCI identity.** Bitstreams built before the PCI identity change (`bd.tcl`, since replaced by
+`bd_native.tcl`) report class
 07 00 01 (a 16450 serial port) with subsystem 10ee:0007 and revision 00. For those, the kernel's
 8250_pci driver probes the card first (seen in dmesg as `serial 0000:BB:00.0: enabling device`)
 and fails, and the udev rule then hands the card to xdma. Newer bitstreams report class
@@ -223,7 +224,7 @@ The fix is on the host: `XdmaTransport.mem_write` sends only whole 64-byte beats
 that does not start and end on a beat boundary is widened, its edge beats read and merged on
 the host (`Board.write` already widened to 128 bytes). The selftest's and diag's sub-beat
 checks now test that merge. The accelerator's own partial writes (QST bytes, masked stores
-through `rtl/mem/otpu_axi_dram.sv`) are single 512-bit beats from a 64-byte-aligned address
+through `rtl/mem/otpu_native_dram.sv`) are single 512-bit beats from a 64-byte-aligned address
 (AWLEN 0, AWSIZE 6) with only the strobes varying: the aligned-start cases above, which pass,
 are the closest the host can come to that shape, and the kernel stage's masked writes and every
 model run have never hung. The accelerator path is very likely safe, not proven.
@@ -243,7 +244,8 @@ again: every later write is off, even with nothing else running.
   LiteDRAM.
 
 Card runs, 2026-10-01 (the card host, Gen1 x8; XMON at 100 MHz, B at 133.33 MHz, both the same).
-The tools are `tools/acc_overlap.py` and `tools/xmon_card.py`. `XMON_MAXN` caps the host's
+The tools were `tools/acc_overlap.py` and `tools/xmon_card.py` (scratch tools from that session;
+neither is committed to this tree). `XMON_MAXN` caps the host's
 calls; `XMON_PLACE` places its buffers.
 
 | host traffic | against | calls | result |
@@ -362,7 +364,7 @@ must print `55 50 54 4f` ("OTPU", the ID register at offset 0, little-endian).
 ## 4. Self-test
 
 ```sh
-otpu-selftest                                 # stages link .. vops on /dev/xdma0
+otpu-selftest                                 # stages link .. ecc on /dev/xdma0
 otpu-selftest --model qwen3                   # plus the model stage (lfm2, qwen35, or a directory)
 otpu-selftest --model qwen3 --tokens 1        # fewer generated tokens (default 8)
 otpu-selftest --sim                           # rehearsal on the Verilator board model
@@ -378,14 +380,16 @@ Stages, in order (it stops at the first failure and prints a hint):
 | link | the ID register reads `0x4F545055` |
 | config | reads D / MCOLS / LANES from VERSION and builds the host configuration from them (`device_config`); fails when `OTPU_MCOLS` / `OTPU_LANES` are set to other values, or D is not 128 |
 | calib | both DDR3 controllers calibrated (STATUS bits 5, 6) |
+| scrub | writes 4 GiB of zeros so the ECC check bits are initialised (`Board.scrub`); skips when already done since configuration, or there is no ECC |
 | regs | SCRATCH register write / read |
-| i2c | with CAPS.i2c: scan the LM73 bus and the PCIe SMBus (one-byte read probes, 0x08-0x77), identify the LM73 (ID 0x0190, temperature), TI INA2xx current monitors and PMBus devices (revision, MFR_ID / MFR_MODEL, READ_* telemetry); a line that stays low FAILs. Read only (`opentpu/host/i2c.py`). The result is saved for `otpu-smi`'s measured power. SKIP on the board model and without the I2C pins |
 | addr | walking address bits and random patterns on each channel (raw channel addresses) |
 | pattern | random data through the channel interleave, unaligned edges, the top of DRAM; sub-beat host writes (partial byte strobes) |
 | bandwidth | host -> card and card -> host DMA rate |
 | kernel | a program using every unit (DMA, VPU, quantizer, MXU, QST), then one of partial DRAM writes (QST bytes, short stores); DRAM equals the ISA simulator bit for bit |
 | vops | RDOT / OUTER / LOG2 (Qwen3.5's DeltaNet functions) against the ISA simulator. A bitstream built before them runs the program without an error but computes other values: the stage passes with a note ("Qwen3 and LFM2 only"), and fails only with `--model qwen35` |
+| stream | STREAM (every mode) and DSTEP against the ISA simulator (needs the stream engine, CAPS bit26); passes with a note on a bitstream without it |
 | model | (with `--model`) greedy decoding of "What is the capital of France?" (`--tokens` tokens) equals the ISA simulator token for token |
+| ecc | no uncorrectable ECC word since the counters' clear (`Board.scrub`): STATUS's ECC_DED and each channel's corrected / uncorrectable counts |
 
 The model stage also runs the ISA simulator's reference on the host (a few seconds per token).
 The prompt (21-24 tokens) and every generated token are one step each; on the board model
@@ -436,6 +440,7 @@ the failing checks with their details and the diagnosis. Exit code 1 on any FAIL
 |---|---|
 | platform | PCIe link speed and width (sysfs; expected the card's own speed, its LnkCap, at x8), XDMA module and device nodes, ID, VERSION -> configuration, BUILD_ID and CORE_KHZ, calibration of each channel, STATUS ERROR / AXI_ERR (cleared with CLEAR if left by an earlier run; AXI_ERR from a controller's broken port contract stays), die temperature, the power estimate from `power.json` (an estimate, INFO) |
 | regs | SCRATCH, PROG_ADDR, PROG_N, TRACE_ADDR: 68 write / read patterns each (walking 1, walking 0, all 0 / 1, checkerboards; stuck bits named); TRACE_CTRL bits; read-only registers: sane values (VERSION, REGMAP, CAPS, CORE_KHZ, 0xDEADBEEF on an undefined offset) and ignoring writes; SNAP and the free-running counters |
+| i2c | with CAPS.i2c (bit2): scan the LM73 bus (N24 / N25) and the PCIe SMBus (R26 / R27), identify the LM73 (ID 0x0190, temperature), TI INA2xx current monitors and PMBus devices (revision, MFR_ID / MFR_MODEL, READ_* telemetry); the result is saved for `otpu-smi`'s measured power. SKIP on the board model and without the I2C pins |
 | mem | per channel (raw channel addresses): walking 1 and walking 0 over the 512 bits of a beat, walking address bits (aliasing named), 16 random blocks spread over the channel, 200 sub-beat updates (merged into whole beats on the host, see section 2), DMA bandwidth each way; the interleave through the accelerator's address map; with `--mem full` a march C- over every byte with address-in-address data (progress line; errors per byte lane, DQ bit and address bit) |
 | isa | one program per instruction variant (`opentpu/host/opchecks.py`, 93 at MCOLS=2), each compared with the ISA simulator bit for bit: NOP, HALT, LI / ADDI, LOOP (nested, count from a register, count 0), BAR; LD / ST aligned, unaligned, short, register offsets; MM plain, UNIT, ACC, RMAX, ACC+RMAX, UNIT+ACC+ASCALE, M=1, another ACT block, a row stride, register operands; QACT ROW / CSCALE / RSCALE; QST dense, strided, ROW; GATHER; every VOP function under each legal broadcast mode (FULL / ROW / COL / SCALAR for the binary ones and RDOT), OUTER with each decay mode; the composite and simple functions on edge values (zeros, denormals, the largest floats, infinities) |
 | system | the all-units demo, the masked-write and the RDOT / OUTER / LOG2 programs; the cycle counters (a NOP loop of n and 2n iterations: CYCLES grows, on the card agrees with the wall time at CORE_KHZ and with UPTIME); `--soak N` |

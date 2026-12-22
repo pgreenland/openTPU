@@ -72,7 +72,8 @@ Everything else is fabric:
 - the row-sum trees, the composites' operand muxes, state and control, the write buffer.
 
 So a pumped DSP in the VPU means a pumped multiply-add, most of which is fabric. The MXU is
-different: one DSP48E1 per integer MAC (docs/dsp_pumping.md). The 8 slot-0 units are 4,378 LUT
+different: one DSP48E1 per integer MAC (docs/dsp_pumping.md, on the unmerged `dsp-pump` branch,
+not in this tree). The 8 slot-0 units are 4,378 LUT
 and 32 DSPs out of context (section 5): 14% of the VPU's LUTs.
 
 **TMEM.** The VPU reads operands A and B on two read ports (VA, VB), 8 words a cycle each from 8

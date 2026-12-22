@@ -564,8 +564,11 @@ bank model at 120 MHz: 27,338,223 cycles on the VOP path, 19,326,817 with DSTEP 
 MLP and the projections each replay their weights for the 6 rows over 2 columns (MXU busy
 6.4 M and 5.2 M cycles).
 
-Not attempted: batched decode. The state is kept per sequence in the layer block, so batching
-would need a state per sequence.
+Batched decode is implemented in `opentpu/llm/batch35.py` (docs/batch35.md), the 35B / serve
+design: one run feeds a token to each of B sequences, each in its own slot (its KV caches,
+DeltaNet states and convolution windows), so the per-sequence state is exactly what the slots
+hold. `otpu-serve35 --slots` decodes N requests in batched steps; the b=1 decode measured above
+is unchanged.
 
 ## Tests
 

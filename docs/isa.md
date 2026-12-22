@@ -914,7 +914,7 @@ are undefined), like an out-of-range address.
 
 **Semantics.** An entry is two words: the counts' word, seven 4-bit counts `k_j = w0[4j+3:4j]`
 (bit 28 FOLLOW, below; bits 29..31 are 0), and the VPU mask's word, `vmask = w1[30:0]` (bit 31
-is 0). The units are U0 DMA (`LD ST DSTEP STREAM WAITW`), U1 MXU (`MM`), U2 quantizer (`QACT
+is 0). The units are U0 DMA (`LD ST DSTEP STREAM WAITW LDA`), U1 MXU (`MM`), U2 quantizer (`QACT
 QST`), U3 VPU (`VOP`), U4 collective (`BAR GATHER RLD`); control instructions (`NOP HALT LI ADDI
 LOOP`) have no entry that matters.
 - `k_j > 0`, j = 0, 1, 2, 4: the instruction does not start (an `MM`: is not released to read
@@ -970,8 +970,10 @@ program area after the image and each chain slot's half are `waits.area` (5/4 of
 and the chained programs are written with their entries (`generate.slot_words`). The entries
 are computed once per program (`waits.entries`: its words, its arguments' bounds, `D`, `S` and
 the compiler's source, which holds this pass) and kept beside the program cache's programs. The
-window must be 16 or less (a target with `SEQ_WC` and a larger `WIN` is an error; the host
-refuses such a bitstream).
+window is 16 or 32 (`Config.WC_WIN`; the entries' counts name a unit's last 15 instructions,
+saturating at 32). A target with `SEQ_WC` and a `WIN` other than 16 or 32 is an error, and the
+host refuses such a bitstream (`device_wc_win`); the BCU1525 targets ship `WIN = 32`
+(docs/bcu1525_s2.md).
 
 **Compiler.** `opentpu/waits.py` `wait_counts(program)` computes them from the program alone:
 an abstract execution with the registers as intervals (the run's arguments bounded by their

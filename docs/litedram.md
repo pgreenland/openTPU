@@ -52,7 +52,8 @@ The routed champion build (the production RTL at 125.49 MHz, `tv-full-5a3238f960
 That is 27.9% of the design's 216,194 LUTs and 30.2% of its 165,499 FFs. In the tournament's
 area measure (LUT + LUTRAM + 0.5 FF + ...) it is about 85K of 359K. No block RAM and no DSP.
 
-What `sc_mem` does (`boards/ypcb-00338/vivado/bd.tcl`):
+What `sc_mem` does (`boards/ypcb-00338/vivado/bd.tcl`, the MIG build's block design, since
+replaced by `bd_native.tcl`):
 
 - It has 3 slaves:
   - XDMA's M_AXI: 128 bits at 125 MHz. This carries the host's loads and logits reads.
@@ -2241,7 +2242,8 @@ gave 0 FAIL lines and 44 PASS. The decode counters land on the predictions:
   The scrubs after it read ECC 0 / 0.
 - **The rest also passes:**
   - WAITW's tag rounds: 2000 rounds of 1-4 MiB.
-  - The H2C stress: acc_overlap 300 s, xmon overlap 300 s and serial 60 s, flags 0.
+  - The H2C stress: acc_overlap 300 s, xmon overlap 300 s and serial 60 s, flags 0 (acc_overlap
+    and xmon_card were scratch tools, not committed to this tree).
   - dma_bench: H2C 2.31-2.32 GB/s.
   - The selftests.
 

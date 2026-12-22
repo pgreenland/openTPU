@@ -1,7 +1,7 @@
 # The stream engine (SE): one programmable unit for the VPU and DSTEP
 
-Status: **draft spec, M1 (2026-09-29 01:30)**. It is the contract for tonight's RTL. The
-reference semantics are the ISA simulator's `STREAM` (`opentpu/isasim.py`); the encoding is
+Status: **built and merged (5fca9c9), card-qualified; v2 is the only configuration** (sections
+11-12). The reference semantics are the ISA simulator's `STREAM` (`opentpu/isasim.py`); the encoding is
 `opentpu/isa.py` (`StreamDesc`, `stream`). Figures marked *measured* come from the champion's
 routed build (tv-full-5a3238f96026, util_hier). Everything else is an estimate or a projection,
 and is labeled as such.

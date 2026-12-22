@@ -8,6 +8,8 @@ end's DSP as an exact integer, with every block scale applied as a shift (power-
 scales, as in OCP MX), so the fp32 epilogue that today runs per K-block in every column runs once
 per output, and E lanes of it serve the whole array. Pumped DSP48E1s (2x clock,
 docs/dsp_pumping.md) or packed DSP48E2s give each physical column two stationary rows.
+(docs/dsp_pumping.md and the experiment rtl/exp/dsp_pump are on the unmerged `dsp-pump` branch,
+not in this tree; the merged pumped array is `MXU_PUMP` / `otpu_mxpc` in rtl/mxu/otpu_mxu.sv.)
 
 Measured: the formats in float64 emulation (formats_scan's text and dKL, 2000 tokens, three
 models); the shared epilogue in the RTL co-sim (Verilator, LiteDRAM's DDR3-1066 controller, the
@@ -826,8 +828,9 @@ rows need, with the sequencer's TMEM ranges widened (`OTPU_TAW=18`, below).
 ranges in its dependency window (TAW = 16) and makes any access above 2^16 conflict with
 everything. With 256K words the compiler places tiles there, so the same 8-row prefill took
 853,599 cycles instead of 502,925 (bit-exact with the ISA, only serialized; 839,408 at 128K), and
-502,398 with TAW = 18 (`OTPU_TAW`, an experimental define). A bigger TMEM (the TMEM study, the
-scoreboard's TMEM what-ifs) needs TAW = clog2(TMEM_WORDS) in the sequencer.
+502,398 with TAW = 18 (`OTPU_TAW`, a define on the branch only; it is not in main). A bigger TMEM
+(the TMEM study, the scoreboard's TMEM what-ifs) needs TAW = clog2(TMEM_WORDS) in the sequencer —
+merged now (4eca9a76: TAW follows TMEM_WORDS), so the main tree no longer serializes above 64K.
 
 **Where the E = MCOLS/4 cost is.** Not in attention: at MCOLS 8, 4 rows, E = 2 the attention phase
 goes 182,531 -> 184,544 cycles (+1.1%), at 4000 tokens 655,852 -> 655,764 (0). It is in the MLP
@@ -1127,8 +1130,8 @@ Staged so that each step is checked before the next one costs Vivado time.
 
 **3. 8 rows** on the YPCB: the pumped column (`rtl/exp/dsp_pump`, a second clock) or 8 physical
 columns, ACT RAM 8 rows a cycle, E = 4; on UltraScale+ the packed DSP48E2 column (`otpu_mx_us`).
-16 rows with 4x TMEM where the board has the RAM (BCU1525), with `otpu_seq`'s TAW widened
-to clog2(TMEM_WORDS).
+16 rows with 4x TMEM where the board has the RAM (BCU1525); `otpu_seq`'s TAW follows
+TMEM_WORDS (4eca9a76), so this needs no separate change.
 
 **Risks**
 - **QACT's X mode** needs the row's largest scale before the offsets: ROW mode's two passes over
@@ -1140,8 +1143,9 @@ to clog2(TMEM_WORDS).
   families.
 - **MoE experts at 16 rows with E = MCOLS/4**: +26-30%, +9-11% with the chunk rule (the 35B's
   F = 512 caps its chunks); E = MCOLS/2 has no such case.
-- **A TMEM above 64K words** needs the sequencer's TMEM ranges widened (TAW = clog2(TMEM_WORDS) in
-  `otpu_seq`; `OTPU_TAW` here is a co-sim define only), or every access above 2^16 serializes.
+- **A TMEM above 64K words** (resolved, 4eca9a76): the sequencer's TAW follows TMEM_WORDS
+  (`max(16, log2 TMEM_WORDS)` in `otpu_seq`), so an access above 2^16 no longer serializes.
+  `OTPU_TAW` was a co-sim define on the branch only, not in main.
 - **The pumped clock domain** on the 7-series (docs/dsp_pumping.md section 5: +0.16 ns at 266.67
   MHz out of context; a full build not run).
 

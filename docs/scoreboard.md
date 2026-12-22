@@ -545,14 +545,13 @@ What each what-if sets:
   decision.
 - **Gemma 4 and the MoE models run on one slice in today's code.** Their S > 1 rows assume
   tensor-parallel slices like the dense models. Section 4 gives MoE at S = 1 for comparison.
-- **TMEM above 64K words** needs two RTL fixes before its what-ifs hold.
-  - STREAM descriptors hold a 16-bit address, so the STREAM area must stay below word 65536
-    (from tmem-pump).
-  - `rtl/seq/otpu_seq.sv` tracks TMEM ranges in 16 bits (TAW = 16). Every access at or above
-    word 65536 conflicts with every instruction and serializes the pipeline (from tiling).
-    The tile kernel at T = 16 takes 104.8K cycles a row at TMEM 256K against 76.4K at 64K.
-  - The model assumes both are fixed. Every co-sim above 64K words is pessimistic until TAW
-    follows TMEM_WORDS, and the campaign dropped its TMEM 256K arm for this reason.
+- **TMEM above 64K words**: two RTL fixes were needed before its what-ifs hold; both are
+  merged now (4eca9a76). `rtl/seq/otpu_seq.sv`'s TAW follows TMEM_WORDS
+  (`max(16, log2 TMEM_WORDS)`), so an access at or above word 65536 no longer serializes (at
+  TAW = 16 the tile kernel at T = 16 took 104.8K cycles a row at TMEM 256K against 76.4K at
+  64K). STREAM descriptors, whose address field is 16 bits, stay in the first 64K
+  (`compiler.py`'s `desc_at`), a region no tile takes. The campaign's co-sims above 64K words —
+  and the dropped TMEM 256K arm — predate these fixes and read pessimistic.
 - **MoE layer runs are capped at R = 2** by the request line (R x k <= 16 expert ids). A
   wider line is `--moe-ids` (section 5).
 - **A deep ACT RAM** (`--act-rows` above MCOLS, MM replay) costs nothing by itself.
@@ -584,7 +583,7 @@ What each what-if sets:
     where the MXU hides them. So with MCOLS 8, the model understates what a faster VPU
     gives Qwen3.5 by about 5 points.
   - **LANES 16 has no stream engine.** The RTL builds DSTEP and STREAM at 8 lanes only
-    (`otpu_slice.sv`: HAS_SS = HAS_DSTEP && LANES == 8, vpu-pump). The campaign's
+    (`otpu_slice.sv`: HAS_SS = HAS_DSTEP && LANES == 8 && D >= 32, vpu-pump). The campaign's
     Qwen3.5 run at 16 lanes kept DSTEP on, so the slice stopped at its first DSTEP
     (error 1 after 2,965 cycles). That is an unsupported configuration, not an RTL bug.
     - `scoreboard_cosim.py` now builds 16 lanes without DSTEP and STREAM, so DeltaNet runs

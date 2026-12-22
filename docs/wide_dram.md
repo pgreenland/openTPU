@@ -1,7 +1,12 @@
 # Design note: using faster DDR3 (a 256-byte-per-cycle weight path)
 
-Status: a proposal, not implemented. Every number marked *estimate* or *projection* is
-arithmetic or a simulation of the RTL, not a measurement on the card.
+Status: a proposal, not implemented — and historical in its premise. The MIG path this proposal
+targets (`otpu_axi_dram`, the SmartConnect) was removed in 09c7ead0, and the `ddr` branch's
+out-of-spec builds are not in this tree; the card runs LiteDRAM at 133.33 MHz, where the 128-byte port (128 B x 133.33 MHz =
+17.07 GB/s) already matches DDR3-1066's ~17.1 GB/s peak, so a "faster DDR3" 256-byte path buys
+little (docs/board.md's "Faster DDR3" section records the removal). The 100 MHz / 12.8 GB/s
+baseline below is the old MIG figure. Kept as a historical proposal. Every number marked
+*estimate* or *projection* is arithmetic or a simulation of the RTL, not a measurement on the card.
 
 ## Where the bandwidth goes today
 
