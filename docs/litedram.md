@@ -1437,7 +1437,9 @@ load; the load before had it at tap 13 with 4.
 - **The second window and the promotion.** With the search (production's host ec87de44 with
   loadcal 6b8d9d4c and 1c4b3bf8) r150o's second window read ECC 0 / 0 on both channels in every
   qual (156 reads, the heavy xl quals included) and over the 5 h soak (20 quals, 1,161 reads).
-  r150o is production since 2026-10-19 (E3 production-prev). On the promotion's load the search
+  r150o is production since 2026-10-19 (E3 production-prev) — though this tree does not reflect
+  that: `targets/ypcb-00338.toml` sets `core_mhz = 133.33` and no target variant produces a 150 MHz
+  image, so the tree's production clock is 133.33 MHz. On the promotion's load the search
   moved channel 1 lanes 6 and 7 a bitslip down (taps 14 -> 2) and the windows under prefill
   beside the DMA summed 94 taps, every lane 4 or more (E3: 105, its narrowest 4).
 
