@@ -63,8 +63,10 @@ CFG_HASH changes, and the host refuses programs compiled for the other.
 | `[tech]` | the cell family (`rtl/tech/<family>`: generic, xilinx7, xilinxus, asic), the part or the PDK | the RTL file list |
 | `[platform]` | the board: memory type and rate, channels per slice, bytes a slice addresses per channel, the channel beat (an FPGA's: the native adapter's NCH and CB, `rtl/mem/otpu_native_dram.sv`; NCH x channel bytes = DRAM bytes), the host link, the core clock | the board flow, the host runtime |
 
-Every `[arch]` field is stated (but WG, OUTER and DSTEP2, which default to 1, true and false:
-the machine before them): the file is the hardware's truth. `board_config()`, which the
+A target states the `[arch]` fields it cares about; the ones it omits take a default, so the file
+is the hardware's truth for what it states. `opentpu/target.py`'s `ARCH_DEFAULTS` gives 22 keys a
+default (WG 1, OUTER true, DSTEP2 false, and KT, AW, BHW, ICACHE and the rest among them), and
+`DERIVED` computes four more (CHASH, GALL, SE_OWN, WC_WIN) from the stated fields. `board_config()`, which the
 simulators and tests use, takes the target's sizes, WG, OUTER and DSTEP2 but keeps its optional
 features (PAIR, DSTEP, STREAM,
 SEQ_WC) off unless `OTPU_PAIR` / `OTPU_DSTEP` / `OTPU_STREAM` / `OTPU_SEQ_WC` turn them on, as

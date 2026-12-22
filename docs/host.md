@@ -32,7 +32,7 @@ XDMA driver, installed by `otpu-setup`). `pip install -e .` installs its command
 | `otpu-smi` | the cards' state, like nvidia-smi (section 8) |
 | `otpu-selftest` | staged bring-up (section 4) |
 | `otpu-diag` | the full hardware diagnostic: every check, no stopping, a works / does-not-work matrix (section 5) |
-| `otpu-chat` | chat with Qwen3, LFM2 or Qwen3.5 on the card (section 6) |
+| `otpu-chat` | chat with Qwen3, LFM2, Qwen3.5 and the other supported models on the card (section 6 lists them) |
 | `otpu-lens` | Lens profiles from the card's hardware trace ([lens.md](lens.md)) |
 | `otpu-i2c` | the card's I2C buses, read only: `scan`, `read`, `pmbus-dump`, `levels` ([observability.md](observability.md#i2c-pins)) |
 
