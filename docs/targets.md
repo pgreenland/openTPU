@@ -49,7 +49,7 @@ Their variants. *Production* is what the cards run and what the documents' numbe
 | `bcu1525-x2:kt` | nothing | alias |
 | **`bcu1525-x2:st16`** | the 16-bit states | **production**, two cards |
 | `bcu1525-x2:wmx` | `st16`, the pumped MXU, the instruction cache, the VPU's composites in two passes, the chunked DeltaNet's quantizer | experimental: its 100 MHz build missed timing at its density (97-98% of the slice dies' CLB sites) |
-| `bcu1525-x2:b2` | `wmx` with the composites back at three stages, quantize-once, the DMA's second command, more | experimental: not built |
+| `bcu1525-x2:b2` | `wmx` with the composites back at three stages, quantize-once, MM SPL, QST HL and its row buffer, VOP OUTER of decay one, one more register stage between slice and adapter (the DMA's second command is `wmx`'s already) | experimental: not built |
 
 A production variant's `[arch]` values are fixed by the bitstreams in use: change one and the
 CFG_HASH changes, and the host refuses programs compiled for the other.
