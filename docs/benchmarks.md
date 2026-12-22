@@ -191,9 +191,10 @@ The full default sweep is 88 RTL runs plus the validation, about 10 minutes with
 
 ## LFM2.5-230M
 
-LFM2 runs one token per device run (no batched decode or chunked prefill), so only b=1 decode
+LFM2 runs one token per device run (no batched decode), so only b=1 decode
 is measured, on the full model with `tools/perf_qwen.py --model lfm2 --layers 0` (same
-configuration as above). Tokens/s are projections at 100 MHz.
+configuration as above). Tokens/s are projections at 100 MHz. Its chunked prefill
+(`lfm2_rows`, up to 8 rows a run) is measured in the prefill section below and in [lfm2.md](lfm2.md).
 
 | bw | ctx | cycles/token (measured) | tok/s | % of DRAM roofline |
 |---:|---:|---:|---:|---:|
@@ -217,14 +218,18 @@ every byte the token moves, KV read once). Tokens/s are projections at 100 MHz.
 | 100% | 128 | 8,022,432 | 12.5 | 79.8% | 10,419,105 (61.4%) |
 | 100% | 1024 | 8,099,652 | 12.3 | 79.5% | 10,495,642 (61.4%) |
 
-The Gated DeltaNet recurrence runs on the vector unit with RDOT and OUTER (3 passes over each
-head's state instead of 7) and takes 37% of the token (3.41 M cycles, at either bandwidth); the
-MLPs, attention and LM head run at their rooflines. VPU_CL=4 gains under 1%. Details,
+The cycles above are the pre-head-pairing measurement (commit 891fde4, one head at a time);
+[qwen35.md](qwen35.md) labels the same numbers "before pairing". The current paired-head schedule
+runs 8,407,188 cycles / 11.9 tok/s at 80% / context 128. The Gated DeltaNet recurrence runs on the
+vector unit with RDOT and OUTER (3 passes over each head's state instead of 7) and takes 32.2% of
+the token on the paired schedule (2.70 M cycles; 37% / 3.41 M before pairing); the
+MLPs, attention and LM head run at their rooflines. VPU_CL=4 gains under 1%. The "without
+RDOT/OUTER" column is the earlier 7-pass version, kept for reference. Details,
 accuracy and the cycle breakdown are in [qwen35.md](qwen35.md).
 
 ## Prefill with MM replay and 4-bit weights (2026-09-27)
 
-MM replay (`make bit ACT_ROWS=8`, CAPS bit6; docs/isa.md, MM) keeps 8 prompt rows in the ACT RAM
+MM replay (`make bit ACT_ROWS=8`, CAPS bit24 / `CAP_ACT`; docs/isa.md, MM) keeps 8 prompt rows in the ACT RAM
 and streams each weight chunk once for all of them: the MXU consumes it once per group of MCOLS
 rows. Simulated RTL cycles (`tools/perf_qwen.py --layers 0 --rows R --logits last`, full models,
 position 9) on the DDR3-1066 bank model with the card's fitted parameters (`--dram rbc --arc 4`,

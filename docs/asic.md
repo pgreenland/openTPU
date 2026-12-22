@@ -100,8 +100,8 @@ its valid, and `rw.m` is read only under `rw.v`); every use of their other field
 valid (the BCU's quantizers too: QSTB's `m_ss` / `m_hl` / `baddr`, QONCE's byte writes, SW's
 `m_ws`), so the reset loads the valids alone. HL's and QSTB's flags beside `mb1` / `mb2`
 (`hb1`, `hb2`, `sb1`, `sb2`) keep theirs. The audit's class v checks that each such valid is known
-after the reset. The quantizer's delay lines whose last stage reset (`otpu_qdly`: the scale unit's
-Newton operands and flags, the write's fields behind its valid) carried no valid of their own, so
+after the reset. The quantizer's delay lines whose last stage reset (`otpu_qdly`, since removed:
+the scale unit's Newton operands and flags, the write's fields behind its valid) carried no valid of their own, so
 under the same rule they take no reset: they are `otpu_delay` lines, data beside the valids in
 `otpu_vdelay` (`u_v`, `u_wqv`), which reset every stage and which the audit requires known. Their
 last stage stays a flip-flop in Vivado (`shreg_extract = "no"`, as in every `otpu_delay`);

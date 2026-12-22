@@ -1,5 +1,11 @@
 # MXU study: width (MCOLS) and dot-product implementation for the board
 
+> **Superseded by [mxu_systolic.md](mxu_systolic.md).** The systolic MXU (`IMPL 2`) is the only
+> implementation now: `rtl/mxu/otpu_mxu.sv` fatals on `IMPL != 2` and `opentpu/rtlsim.py` rejects
+> `OTPU_MXU` other than `systolic`; the adder tree (`IMPL 0`) and DSP cascade (`IMPL 1`) described
+> below are removed. This study is kept as a historical record — its present-tense claims and its
+> recommendation are not current.
+
 Question: which MXU should the YPCB-00338 build (xc7k480t, XDMA + 2 x MIG, 100 MHz) use, given
 that prefill and batched decode are weight-stream-shared across the MXU's columns while
 single-stream decode is DRAM-bound?
@@ -12,9 +18,10 @@ reduces the 128 int8 x int8 products exactly (adder tree, 4 register levels), co
 scales by the weight and activation block scales. MCOLS is the number of activation rows (decode
 sequences or prefill tokens) that share one pass over the weights.
 
-`otpu_mxu` now has `IMPL` (0 = adder tree, default; 1 = DSP cascade) and `CL` (cascade chain
+`otpu_mxu` had `IMPL` (0 = adder tree, default; 1 = DSP cascade) and `CL` (cascade chain
 length), plumbed as `MXU_IMPL` / `MXU_CL` through slice, top, board and testbench, and selectable in
-simulation with `OTPU_MXU=cascade [OTPU_MXU_CL=16]`. MCOLS may now exceed LANES (the ASCALE alpha
+simulation with `OTPU_MXU=cascade [OTPU_MXU_CL=16]` (both implementations are removed now; see the
+note above). MCOLS may now exceed LANES (the ASCALE alpha
 load and the RMAX write-back loop over LANES lanes at a time; the drain already took several
 cycles per row).
 

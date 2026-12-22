@@ -59,7 +59,7 @@ the MXU's chunk FIFO in UltraRAM, a trace buffer. From the core down:
 - **Virtual channels.** The slice's 8 channels of 128-byte beats are two a DIMM, interleaved at
   4 KiB inside it: channel j = 2d + s is DIMM d's half s, its byte o at the DIMM's byte
   `{o[CL-1:12], s, o[11:0]}`. A channel is 4 GiB (CL 32), the card 32 GiB (section 8).
-- **A channel's bridge** (`rtl/shell`'s `otpu_hbm_ch`): a core half, a register pipeline of N
+- **A channel's bridge** (`rtl/mem`'s `otpu_hbm_ch`): a core half, a register pipeline of N
   stages and an AXI half, so the two halves can sit on different dies. Its AXI3 side is 256 bits
   at aclk, 300 MHz: 9.6 GB/s, half a DIMM. Port W's reads are posted into the MXU's chunk FIFO
   (no wait in the core for a beat's return). A read is ordered against the core's writes by

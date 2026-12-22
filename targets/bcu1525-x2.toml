@@ -175,8 +175,8 @@ KVSPLIT = 12                    # decode buckets of 12 attention blocks or more 
 # chunked DeltaNet's quantizer, with the VPU's composites back at three stages (VPU_CNS 3, option C:
 # FSUM stays with CNS 5, VSIG kept at CNS 3 on otpu_se_comp's path, vsigc; -8.6K LUT a slice SLR);
 # quantize-once (QONCE: QACT flag ST and LDA, the expert run's rows quantized once, qonce-lda);
-# the DMA's second command (DMA_LDQ 2: an LD's DRAM reads under the command before it, ldq2-ss);
-# MM SPL (SPLMM: the chunked core's split terms one MM each, mxufold); QST rows through the row
+# (the DMA's second command, DMA_LDQ 2, is wmx's already — both carry it, so it is not a b2
+# addition); MM SPL (SPLMM: the chunked core's split terms one MM each, mxufold); QST rows through the row
 # buffer (QUANT_QSTB) and QST HL
 # (QSTHL: a split operand's hi and lo from one read, 64 x 128 ROW 34.9 -> 19.8 cycles a row);
 # VOP OUTER of decay one on MAC's datapath (OUTER1: the chunked core's T loop a VOP a step, yosys

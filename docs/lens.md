@@ -16,8 +16,8 @@ python3 -m opentpu.lens info run.otpuprof
 python3 -m opentpu.lens summary run.otpuprof                   # terminal overview
 ```
 
-With the package installed (`pip install -e .`) the same commands are available as `lens`
-(and as `otpu-lens` for `open`, `html`, `info`, `summary` and `list`).
+With the package installed (`pip install -e .`) the same commands are available as `otpu-lens`
+(`open`, `html`, `info`, `summary` and `list`; the package's only entry point, 1068fb5c).
 
 `summary` prints the overview on the terminal: cycles and time at the profile's clock, the
 DRAM-roofline fraction, unit utilisation bars, the findings (`notes`), and a per-instruction-class

@@ -1,9 +1,11 @@
 # TMEM study: fewer copies, pumped copies, more words
 
-Status: an experiment (2026-10-11 and 12), on branch `worktree-agent-ab3fe74f4336cefb9`. Nothing
-here changes the card's build: the knobs default to today's TMEM. Numbers are marked by where
+Status: an experiment (2026-10-11 and 12). Its knobs are merged (`TMEM_RQ`, and `TMEM_IMPL 1` is
+nangate45-small's TMEM), but its recommendation (P3, three pumped copies, for YPCB) was superseded
+the same day by the single-copy pick in `docs/tmem_nocopy.md` (release r2, `TMEM_IMPL 3`); the
+experiment ran on a branch not in this tree. Numbers are marked by where
 they come from: *measured* (a Vivado run, an RTL co-simulation, the compiler), or *estimate*
-(arithmetic, the workloads scoreboard's analytic model). No number here comes from the card.
+(arithmetic, the workloads scoreboard's analytic model).
 
 Questions:
 

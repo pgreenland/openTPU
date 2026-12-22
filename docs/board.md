@@ -330,7 +330,7 @@ Run order on the card:
 4. Chat.
 
 ```sh
-otpu-selftest                                 # stages link .. vops (docs/host.md section 4)
+otpu-selftest                                 # stages link .. ecc (docs/host.md section 4)
 otpu-selftest --model qwen3 --tokens 8        # plus the model stage (lfm2, qwen35)
 otpu-diag --json diag.json                    # everything, no stopping (docs/host.md section 5)
 otpu-chat --backend board                     # chat with Qwen3-0.6B on the card
@@ -341,12 +341,11 @@ otpu-smi                                      # the card's state (from another t
 No `OTPU_MCOLS` / `OTPU_LANES`: the tools follow the bitstream. If either is set in the shell
 and disagrees with the bitstream, they stop with a message naming both.
 
-Verified so far only on the Verilator board model (the current RTL; no card yet):
-`otpu-selftest --sim` passes every stage, and its model stage matches the ISA simulator token
-for token (Qwen3, LFM2 and Qwen3.5 at MCOLS=2; Qwen3 at MCOLS=4 VPU_CL=4); `otpu-diag --sim`
-passes every check that the model can run. What the model cannot show: MIG calibration, the
-controllers' read-modify-write of partial writes (the model applies byte strobes directly),
-PCIe, the DMA rate and the real DRAM latency.
+The Verilator board model (`otpu-selftest --sim`, `otpu-diag --sim`) is a rehearsal: its model
+stage matches the ISA simulator token for token, but it cannot show the controllers'
+read-modify-write of partial writes (the model applies byte strobes directly), PCIe, the DMA
+rate or the real DRAM latency — only the card proves those (first light and the qualifications
+below).
 
 ### Qualifying a bitstream
 
@@ -618,7 +617,8 @@ passes every stage for all three models, token for token, and `otpu-diag --mem f
 | Qwen3.5-0.8B | 8.44 | 11.88 | 9.55 GB/s (75%) | 26.2% | not run |
 
 The projection comes from the DDR3 bank model in the AXI memory simulation
-(`sim/verilator/otpu_axi_mem.sv`, `+axi_dram=1`; `tools/perf_qwen.py --dram brc|rbc`): open rows
+(`sim/verilator/otpu_axi_mem.sv`, since removed with the MIG path; `+axi_dram=1`;
+`tools/perf_qwen.py --dram brc|rbc`): open rows
 per bank, tRCD / tRP / tRAS / tRC, refresh, turnarounds and the ECC read-modify-write, with three
 parameters fitted to the a691ea98 measurements (tRP = tRCD = 3 controller cycles, a
 read-modify-write holds the channel 23 cycles, 4 cycles per AXI read transaction). Fitted, it
@@ -687,7 +687,8 @@ Found at bring-up, fixed in the host (558a4bf): the DRAM must be written once af
 access must be single 32-bit loads / stores, and DMA reads must not use `preadv` (the XDMA driver's
 asynchronous read_iter crashes kernel 7.1). The XDMA's PCI class code is "serial controller",
 so the 8250 driver probes the card: a udev rule sets `driver_override=xdma` (now installed by
-`otpu-setup`; bd.tcl sets class 12 00 00 from the next build on).
+`otpu-setup`; the block design's bd.tcl set class 12 00 00 from the next build on, its successor
+bd_native.tcl carries it now).
 
 ## 5. Clocks and the roofline
 
@@ -1114,7 +1115,8 @@ simulator: that gap was the read / write turn per 2 KB run.
 the adapter's request queue 32 deep). Core clock 120.755 MHz, DDR3-1066, WNS +0.066 ns, WHS
 +0.016 ns. The worst path is MXU q_h -> TMEM pw_d at +0.066 ns (11 levels). The adapter's
 qc -> qb_n (the run / queue count) comes next at +0.097 ns (18 levels): QD 32 fits, with little
-margin. `make bit` now builds it (`AXI_BL` defaults to 32).
+margin. `make bit` built it at the time (`AXI_BL` defaulted to 32; the knob went with the MIG path
+in 09c7ead0).
 
 BL16 vs BL32 A/B, 2026-09-28 08:44-08:55: the same session, host main 1654f70 (the poll fix),
 the build host's load 1.5-2.3 during BL16 and 1.6-4.1 during BL32. Decode is `tools/decode_profile.py`,

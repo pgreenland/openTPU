@@ -23,7 +23,8 @@ co-simulation, Verilator) or estimated.
   (-53% / -47% / -100% / -51%) for +7 RAMB36 of per-instruction metadata beside IMEM**
   (measured), at +0.06% of today's cycles on average over 18 workloads, -0.60% to +1.52% (simulated,
   bit-exact). Adopted for the
-  MCOLS 8 build; on `waitc-mx`, off by default, with the host's side done.
+  MCOLS 8 build; `SEQ_WC = true` is the release build's default (release r2) and the base arch's
+  for the BCU1525 and ASIC targets, with the host's side done.
 - A cheaper conservative check (option b) costs +0.9% to +61% of the cycles: out.
 - **The VPU is 61% DSTEP's datapath**, which stays. Its composite path at 4 lanes saves 2.9K LUT
   for up to +8.9% of prefill, at 2 lanes up to +25%: keep 8 lanes. The VPU's lever is fewer
@@ -32,7 +33,8 @@ co-simulation, Verilator) or estimated.
 - 30-38% of v2's LUTs are one trace field (the start's ready cycle), which the host can derive
   from the trace and the entries.
 - **Qwen3.5's prefill: the DeltaNet state once per prompt run** (section 9; designs and RTL on
-  `dstep-mr`, docs/dstep_mr.md). The card's state step is bound by the stream engine's 8 words a
+  branch `dstep-mr`, written up in docs/dstep_mr.md — neither is in this tree, so the citations to
+  docs/dstep_mr.md and branch `dstep-mr` below are to that unmerged work). The card's state step is bound by the stream engine's 8 words a
   cycle, not by DRAM: stepping a run's R rows with the state read and written once cuts its DRAM
   bytes by R (37.7 -> 9.4 MB a 0.8B row at R = 4) for -1.8% to -3.7% of the cycles (built,
   bit-exact); two chained engines take -19% of Qwen3.5-0.8B's run (bound; -18.6% as built).
@@ -607,9 +609,10 @@ the fold (Qwen3-0.6B -3.1% / -7.2% for a row / 4 rows either way). So the compos
 is a question for the fold's composite unit, not for the VPU: with the fold, the VPU's own
 composite path can go to 2 lanes or 1 at no measurable cost; without it, it stays at 8.
 
-## 6. WAITC in production (EXPERIMENTAL, off by default)
+## 6. WAITC in production (EXPERIMENTAL, on by default in the release and BCU1525 targets)
 
-On the branch `waitc-mx` (the MX freeze merged under it, every target `SEQ_WC = false`):
+Merged (the MX freeze under it); `SEQ_WC = true` is the default in the release (ypcb-00338) and
+BCU1525 production targets, false in `bcu1525` and `nangate45-small`:
 - `SEQ_WC` is a Config field and an `[arch]` key of every target, a parameter through
   `otpu_board` to the slices, and `CFG_UARCH` bit 24. `arch_hash` holds it only when on, so no
   existing build's hash changes and a host that writes no entries refuses a WAITC bitstream.
@@ -617,8 +620,8 @@ On the branch `waitc-mx` (the MX freeze merged under it, every target `SEQ_WC = 
   `Board.load`, the chain slots via `generate.slot_words`, the diagnostics' images) and refuses
   one without them; on a bitstream without the bit nothing changes. The program area, the
   chain slots, the snapshot and the KV staging take the entries' room (`waits.area`: 5/4 of
-  IMEM's bytes). `WIN > 16` with `SEQ_WC` is an error in the targets, the RTL simulation and the
-  host.
+  IMEM's bytes). A `WIN` other than 16 or 32 with `SEQ_WC` is an error in the targets, the RTL
+  simulation and the host (the BCU1525 targets ship `WIN = 32`, docs/bcu1525_s2.md).
 - The entries are computed once per program (`waits.entries`, keyed by the words, the
   arguments' bounds, `D`, `S` and the compiler's source) and kept in memory and beside the
   program cache's programs on the disk; the compile workers compute them with the programs

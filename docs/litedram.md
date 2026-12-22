@@ -52,7 +52,8 @@ The routed champion build (the production RTL at 125.49 MHz, `tv-full-5a3238f960
 That is 27.9% of the design's 216,194 LUTs and 30.2% of its 165,499 FFs. In the tournament's
 area measure (LUT + LUTRAM + 0.5 FF + ...) it is about 85K of 359K. No block RAM and no DSP.
 
-What `sc_mem` does (`boards/ypcb-00338/vivado/bd.tcl`):
+What `sc_mem` does (`boards/ypcb-00338/vivado/bd.tcl`, the MIG build's block design, since
+replaced by `bd_native.tcl`):
 
 - It has 3 slaves:
   - XDMA's M_AXI: 128 bits at 125 MHz. This carries the host's loads and logits reads.
@@ -1436,7 +1437,9 @@ load; the load before had it at tap 13 with 4.
 - **The second window and the promotion.** With the search (production's host ec87de44 with
   loadcal 6b8d9d4c and 1c4b3bf8) r150o's second window read ECC 0 / 0 on both channels in every
   qual (156 reads, the heavy xl quals included) and over the 5 h soak (20 quals, 1,161 reads).
-  r150o is production since 2026-10-19 (E3 production-prev). On the promotion's load the search
+  r150o is production since 2026-10-19 (E3 production-prev) — though this tree does not reflect
+  that: `targets/ypcb-00338.toml` sets `core_mhz = 133.33` and no target variant produces a 150 MHz
+  image, so the tree's production clock is 133.33 MHz. On the promotion's load the search
   moved channel 1 lanes 6 and 7 a bitslip down (taps 14 -> 2) and the windows under prefill
   beside the DMA summed 94 taps, every lane 4 or more (E3: 105, its narrowest 4).
 
@@ -2241,7 +2244,8 @@ gave 0 FAIL lines and 44 PASS. The decode counters land on the predictions:
   The scrubs after it read ECC 0 / 0.
 - **The rest also passes:**
   - WAITW's tag rounds: 2000 rounds of 1-4 MiB.
-  - The H2C stress: acc_overlap 300 s, xmon overlap 300 s and serial 60 s, flags 0.
+  - The H2C stress: acc_overlap 300 s, xmon overlap 300 s and serial 60 s, flags 0 (acc_overlap
+    and xmon_card were scratch tools, not committed to this tree).
   - dma_bench: H2C 2.31-2.32 GB/s.
   - The selftests.
 

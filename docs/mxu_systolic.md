@@ -177,12 +177,12 @@ Decode does not regress (the gate: <= 1%). The overlap of commands pays IMPL 2's
 **The next bottleneck at MCOLS 8.** LFM2's prefill is still MXU-bound (MXU busy 95%, MAC 80.6% of
 the cycles: 6 rows leave 2 of 8 columns idle). Qwen3.5's is not: DeltaNet is 65% of the cycles,
 the DSTEP head steps (serial per token, 3.54M cycles of work in 9.32M, the same at any MCOLS) set
-the pace, and the MXU waits 5.3M cycles in gaps after the QACT flush (`qwen35.py:1029`) and the
-state window stores (`qwen35.py:1104`) in front of them. More columns do not help there; the
+the pace, and the MXU waits 5.3M cycles in gaps after the QACT flush (`opentpu/llm/qwen35.py`) and the
+state window stores (`opentpu/llm/qwen35.py`) in front of them. More columns do not help there; the
 stream engine's state step does. Qwen3 sits between the two: MXU busy 90%, MAC 73.8%, but 9.7% of the
 cycles the chunk FIFO is empty while streaming (the weight stream, not the array), and attention
 is 63% of the cycles with the longest MXU gap (0.61M cycles) after the attention setup's QACT
-(`attention.py:42`).
+(`opentpu/kernels/attention.py`).
 
 ## Measured: the full build at MCOLS 4 (se-sys `2f80230`, 2026-09-29)
 

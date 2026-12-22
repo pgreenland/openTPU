@@ -1,10 +1,10 @@
 # TMEM without copies
 
-Status: an experiment (2026-10-12), on branch `worktree-agent-ab3fe74f4336cefb9`, after
-`docs/tmem_pump.md`. Nothing here changes the card's build: every knob defaults to today's TMEM
-(`TMEM_IMPL 0`, six copies). Numbers are marked by where they come from: *measured* (an RTL
-co-simulation bit-exact against the ISA simulator, a Vivado run, a trace of a co-simulation) or
-*estimate* (arithmetic, a no-feedback replay of a trace). No number here comes from the card.
+Status: an experiment (2026-10-12), after `docs/tmem_pump.md`. Its pick — one copy,
+`TMEM_IMPL 3` — is the card's build now: release r2 set it in `targets/ypcb-00338.toml` and the
+other targets; the experiment ran on a branch not in this tree. Numbers are marked by where they
+come from: *measured* (an RTL co-simulation bit-exact against the ISA simulator, a Vivado run, a
+trace of a co-simulation) or *estimate* (arithmetic, a no-feedback replay of a trace).
 
 The question (the user, 2026-10-12): can the ISA or the microarchitecture change so that TMEM
 needs no copies at all, or at least two? Explore in simulation first.

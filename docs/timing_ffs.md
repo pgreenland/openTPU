@@ -50,7 +50,7 @@ card's DRAM made of them.
   to register (400 -> 500 MHz on the route's parasitics) in 100 s of repair; CTS's repair now runs
   after the latency (`cts_latency.tcl`: 1 real violator instead of 1,232 ports). Batch 1 (with
   the ACT RAM copy) cost the ASIC 1.2% of area and 11% of wire for 0.008 ns (section 4).
-- **A real 150 MHz closes with margin, and the card runs at it since 2026-10-19** (section 8).
+- **A real 150 MHz closes with margin, and ran on the card from 2026-10-19** (section 8; not reflected in this tree — see the note at the end of this bullet).
   With the units' TMEM reads by bank from flip-flops and a setup margin in the flow, r150fp met
   150 MHz with core +0.130 / clk2x +0.154 ns. On the card every 150 MHz bitstream with the MXU's
   array on DSP X1-X8 read ECC errors back under inference, up to hundreds of uncorrectable
@@ -58,7 +58,9 @@ card's DRAM made of them.
   PHYs closes their read windows. With the array on X3-X10 (r150o, core +0.079 ns) and the read
   taps chosen under prefill's load, each lane's eye included (`opentpu.host.loadcal`), its
   deploy window and 5 h soak read no corrected word, and r150o is production; for 4% of prefill
-  and under 1% of decode.
+  and under 1% of decode. *(This tree does not reflect that promotion: `targets/ypcb-00338.toml`
+  still sets `core_mhz = 133.33` and no target variant produces a 150 MHz image, so the tree's
+  production clock is 133.33 MHz; r150o was built and qualified outside these target files.)*
 
 ## 1. Where the delay is
 
@@ -475,6 +477,10 @@ included: one load clean, the next not), while the same RTL at 133.33 MHz reads 
 array's switching closes the PHYs' read windows. r150o (2026-10-19: the array on X3-X10, core
 +0.079 ns) with the read taps chosen under prefill's load, each lane's eye included, read no
 corrected word in its deploy window and 5 h soak, and is production.**
+
+*(This tree does not reflect that promotion — `targets/ypcb-00338.toml` still sets
+`core_mhz = 133.33` and no target variant produces a 150 MHz image; the tree's production clock
+is 133.33 MHz, and the E3 row below is labelled as such.)*
 
 **The clock.** `bd_native.tcl`'s fixed 800 MHz VCO has no even divider for 150 MHz with the pumped
 TMEM's core_clk2x; `core_clock.tcl` (18168e94) picks the VCO an even divider needs (150: 900 MHz /
